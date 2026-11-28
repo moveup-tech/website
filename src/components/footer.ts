@@ -24,7 +24,7 @@ export function Footer() {
             <ul class="mt-5 space-y-1">
               <li><a href="#home" class="${externalLink}">Início</a></li>
               <li><a href="#about" class="${externalLink}">Sobre nós</a></li>
-              <li><a href="#process" class="${externalLink}">Processo</a></li>
+              <li><a href="#process" class="${externalLink}">Método</a></li>
               <li><a href="#services" class="${externalLink}">Serviços</a></li>
               <li><a href="#partners" class="${externalLink}">Clientes</a></li>
               <li><a href="#testimonials" class="${externalLink}">Depoimentos</a></li>

@@ -1,6 +1,8 @@
 import { icons, createIcons } from "lucide";
 
 import { router } from "./routes";
+import { motionAllowed, reveal } from "./libs/motion";
+import { loadPromotionBanner } from "./components/promotion-banner";
 
 router.resolve();
 
@@ -9,17 +11,15 @@ createIcons({ icons });
 type ThemePreference = "light" | "dark" | "system";
 
 function setupTheme() {
-  const switcher = document.querySelector<HTMLElement>(".theme-switch");
+  const switchers = Array.from(
+    document.querySelectorAll<HTMLElement>(".theme-switch"),
+  );
   const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
   const themeColor = document.querySelector<HTMLMetaElement>(
     'meta[name="theme-color"]',
   );
 
-  if (!switcher) return;
-
-  const options = Array.from(
-    switcher.querySelectorAll<HTMLButtonElement>("[data-theme-value]"),
-  );
+  if (!switchers.length) return;
 
   const getPreference = (): ThemePreference => {
     const stored = localStorage.getItem("moveup-theme");
@@ -36,41 +36,61 @@ function setupTheme() {
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
     themeColor?.setAttribute("content", dark ? "#09090b" : "#ffffff");
 
-    switcher.dataset.active = preference;
-    options.forEach((option) => {
-      const checked = option.dataset.themeValue === preference;
-      option.setAttribute("aria-checked", String(checked));
-      option.tabIndex = checked ? 0 : -1;
+    switchers.forEach((switcher) => {
+      switcher.dataset.active = preference;
+      switcher
+        .querySelectorAll<HTMLButtonElement>("[data-theme-value]")
+        .forEach((option) => {
+          const checked = option.dataset.themeValue === preference;
+          option.setAttribute("aria-checked", String(checked));
+          option.tabIndex = checked ? 0 : -1;
+        });
     });
+  };
+
+  // Swap the theme instantly: without this, every element with a color
+  // transition fades on its own and the page changes in a ragged wave.
+  const applyThemeInstantly = (preference: ThemePreference) => {
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    applyTheme(preference);
+    void window.getComputedStyle(root).color;
+    window.requestAnimationFrame(() => root.classList.remove("theme-switching"));
   };
 
   const select = (preference: ThemePreference) => {
     localStorage.setItem("moveup-theme", preference);
-    applyTheme(preference);
+    applyThemeInstantly(preference);
   };
 
   applyTheme(getPreference());
 
-  options.forEach((option, index) => {
-    option.addEventListener("click", () => {
-      select(option.dataset.themeValue as ThemePreference);
-    });
-    option.addEventListener("keydown", (event) => {
-      const step =
-        event.key === "ArrowRight" || event.key === "ArrowDown"
-          ? 1
-          : event.key === "ArrowLeft" || event.key === "ArrowUp"
-            ? -1
-            : 0;
-      if (!step) return;
-      event.preventDefault();
-      const next = options[(index + step + options.length) % options.length];
-      select(next.dataset.themeValue as ThemePreference);
-      next.focus();
+  switchers.forEach((switcher) => {
+    const options = Array.from(
+      switcher.querySelectorAll<HTMLButtonElement>("[data-theme-value]"),
+    );
+
+    options.forEach((option, index) => {
+      option.addEventListener("click", () => {
+        select(option.dataset.themeValue as ThemePreference);
+      });
+      option.addEventListener("keydown", (event) => {
+        const step =
+          event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? 1
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
+              ? -1
+              : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next = options[(index + step + options.length) % options.length];
+        select(next.dataset.themeValue as ThemePreference);
+        next.focus();
+      });
     });
   });
   systemTheme.addEventListener("change", () => {
-    if (getPreference() === "system") applyTheme("system");
+    if (getPreference() === "system") applyThemeInstantly("system");
   });
 }
 
@@ -196,63 +216,24 @@ function setupMobileMenu() {
 setupMobileMenu();
 
 function setupMotion() {
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
-
-  if (reduceMotion || !("IntersectionObserver" in window)) return;
+  if (!motionAllowed()) return;
 
   const groups = [
-    document.querySelectorAll<HTMLElement>("#partners h2, #partners li"),
-    document.querySelectorAll<HTMLElement>(
-      "#about h2, #about h2 ~ p, #about ul > li",
-    ),
-    document.querySelectorAll<HTMLElement>(
-      "#process h2, #process .process-intro, #process [data-process-step], #process .process-timeline-shell + p",
-    ),
-    document.querySelectorAll<HTMLElement>("#pain h2, #pain h2 + p, #pain li"),
-    document.querySelectorAll<HTMLElement>("#benefits h2, #benefits li"),
-    document.querySelectorAll<HTMLElement>(
-      "#services h2, #services h2 + p",
-    ),
-    document.querySelectorAll<HTMLElement>(
-      "#contact h2, #contact h2 ~ p, #contact form",
-    ),
-    document.querySelectorAll<HTMLElement>(
-      "#offer h2, #offer h2 ~ p, #offer h2 ~ div, #offer li",
-    ),
-    document.querySelectorAll<HTMLElement>("#objections h2, #objections li"),
-    document.querySelectorAll<HTMLElement>("#faq h2, #faq li"),
-    document.querySelectorAll<HTMLElement>(
-      "#testimonials h2, #testimonials h2 ~ p, #testimonials figure",
-    ),
-    document.querySelectorAll<HTMLElement>("footer [data-footer-group]"),
+    "#partners h2, #partners li",
+    "#about h2, #about h2 ~ p, #about ul > li",
+    "#process h2, #process .process-intro, #process [data-process-step], #process .process-timeline-shell + p",
+    "#pain h2, #pain h2 + p, #pain li",
+    "#benefits h2, #benefits li",
+    "#services h2, #services h2 + p",
+    "#contact h2, #contact h2 ~ p, #contact form",
+    "#objections h2, #objections li",
+    "#faq h2, #faq li",
+    "#testimonials h2, #testimonials h2 ~ p, #testimonials figure",
   ];
 
-  const targets = groups.flatMap((group) =>
-    Array.from(group).map((element, index) => {
-      element.classList.add("motion-reveal");
-      element.style.setProperty(
-        "--motion-delay",
-        `${Math.min(index * 70, 280)}ms`,
-      );
-      return element;
-    }),
+  groups.forEach((selector) =>
+    reveal(document.querySelectorAll<HTMLElement>(selector)),
   );
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      });
-    },
-    { rootMargin: "0px 0px -12%", threshold: 0.12 },
-  );
-
-  targets.forEach((target) => observer.observe(target));
 
   const serviceObserver = new IntersectionObserver(
     (entries) => {
@@ -274,6 +255,7 @@ function setupMotion() {
 }
 
 setupMotion();
+void loadPromotionBanner();
 
 function setupTimelineProgress() {
   const timeline = document.querySelector<HTMLElement>(
@@ -327,6 +309,31 @@ function setupTimelineProgress() {
 
 setupTimelineProgress();
 
+type FormField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** What is wrong with a field and how to fix it, or "" when it is valid. */
+function fieldError(field: FormField) {
+  const { validity } = field;
+  if (validity.valid) return "";
+
+  switch (field.name) {
+    case "name":
+      return "Informe seu nome.";
+    case "email":
+      return validity.valueMissing
+        ? "Informe seu e-mail."
+        : "Confira o e-mail: ele precisa ter @ e domínio, como voce@empresa.com.br.";
+    case "phone":
+      return validity.valueMissing
+        ? "Informe um WhatsApp ou telefone."
+        : "O número precisa de DDD: pelo menos 10 dígitos.";
+    case "projectType":
+      return "Escolha o tipo de projeto. Se ainda não sabe, selecione “Não sei ainda”.";
+    default:
+      return "Revise este campo.";
+  }
+}
+
 function setupContactForm() {
   const form = document.querySelector<HTMLFormElement>("#contact-form");
   const status = document.querySelector<HTMLElement>("#contact-status");
@@ -334,32 +341,50 @@ function setupContactForm() {
   if (!form || !status) return;
 
   const fields = Array.from(
-    form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-      "input, select, textarea",
-    ),
+    form.querySelectorAll<FormField>("input, select, textarea"),
   );
+  const phone = form.querySelector<HTMLInputElement>('input[name="phone"]');
 
-  const syncValidity = (field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
-    field.setAttribute("aria-invalid", String(!field.validity.valid));
+  // Count digits, not characters: "(41) 9999-999" has 13 characters but only 9 digits.
+  const checkPhone = () => {
+    if (!phone) return;
+    const digits = phone.value.replace(/\D/g, "").length;
+    phone.setCustomValidity(phone.value && digits < 10 ? "short" : "");
+  };
+
+  const showError = (field: FormField) => {
+    const message = fieldError(field);
+    const slot = form.querySelector<HTMLElement>(`#${field.name}-error`);
+    field.setAttribute("aria-invalid", String(Boolean(message)));
+    if (slot) {
+      slot.textContent = message;
+      slot.classList.toggle("hidden", !message);
+    }
   };
 
   fields.forEach((field) => {
-    field.addEventListener("input", () => {
-      syncValidity(field);
+    const refresh = () => {
+      if (field === phone) checkPhone();
+      // Only re-check fields already flagged, so nothing turns red while typing.
+      if (field.getAttribute("aria-invalid") === "true") showError(field);
       if (form.checkValidity()) status.textContent = "";
-    });
-    field.addEventListener("change", () => syncValidity(field));
+    };
+    field.addEventListener("input", refresh);
+    field.addEventListener("change", refresh);
   });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    checkPhone();
 
     if (!form.checkValidity()) {
-      fields.forEach(syncValidity);
-      const firstInvalid = fields.find((field) => !field.validity.valid);
-      status.textContent = "Há um campo incompleto ou inválido. Revise o campo destacado para continuar.";
-      firstInvalid?.focus();
-      firstInvalid?.reportValidity();
+      fields.forEach(showError);
+      const invalid = fields.filter((field) => !field.validity.valid);
+      status.textContent =
+        invalid.length === 1
+          ? "Falta corrigir 1 campo para continuar."
+          : `Falta corrigir ${invalid.length} campos para continuar.`;
+      invalid[0]?.focus();
       return;
     }
 
@@ -375,24 +400,22 @@ function setupContactForm() {
     ].join("\n");
 
     const whatsappUrl = `https://wa.me/5541999320954?text=${encodeURIComponent(message)}`;
-    const conversation = window.open(
-      whatsappUrl,
-      "_blank",
-    );
+    const conversation = window.open(whatsappUrl, "_blank");
 
     if (conversation) {
       conversation.opener = null;
-      status.textContent = "Conversa aberta. Revise a mensagem no WhatsApp antes de enviar.";
+      status.textContent =
+        "O WhatsApp abriu em outra aba com sua mensagem pronta. Revise e envie por lá.";
       return;
     }
 
     status.replaceChildren(
-      "O navegador bloqueou a nova janela. ",
+      "O navegador bloqueou a nova aba. ",
       Object.assign(document.createElement("a"), {
         href: whatsappUrl,
         target: "_blank",
         rel: "noopener noreferrer",
-        textContent: "Abrir o WhatsApp manualmente",
+        textContent: "Abrir a conversa no WhatsApp",
         className:
           "font-semibold text-emerald-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-500 dark:text-emerald-400",
       }),

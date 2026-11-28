@@ -7,6 +7,36 @@ button {
   cursor: pointer;
 }
 
+/* Avoid one-word last lines in running text. In the base layer so
+   Tailwind utilities such as text-balance still win. */
+@layer base {
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
+}
+
+/* Press feedback for every pressable control. */
+.pressable {
+  transition:
+    scale 160ms var(--motion-ease-out),
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.pressable:active {
+  scale: 0.97;
+}
+
+/* Theme changes swap instantly instead of fading element by element. */
+.theme-switching *:not(.theme-switch-indicator),
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 :root {
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -57,8 +87,8 @@ section[id] {
   border-bottom: 1px solid transparent;
   background-color: transparent;
   transition:
-    background-color 400ms var(--motion-ease-out),
-    border-color 400ms var(--motion-ease-out);
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
 .site-header.is-scrolled,
@@ -68,7 +98,7 @@ section[id] {
 }
 
 .theme-switch-indicator {
-  transition: transform 350ms var(--motion-ease-out);
+  transition: transform 220ms var(--motion-ease-out);
 }
 
 .theme-switch[data-active="dark"] .theme-switch-indicator {
@@ -85,62 +115,116 @@ section[id] {
   }
 }
 
+/* Overlays the page below the header and animates only composited properties. */
 .mobile-menu {
-  max-height: 0;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: min(24rem, calc(100dvh - 5rem - env(safe-area-inset-top)));
   overflow-x: hidden;
   overflow-y: auto;
+  border-bottom: 1px solid #27272a;
+  background-color: #09090b;
   opacity: 0;
   visibility: hidden;
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(-8px);
   transition:
-    max-height 450ms var(--motion-ease-out),
-    opacity 250ms ease,
-    visibility 0s linear 450ms;
+    opacity 180ms ease,
+    clip-path 180ms var(--motion-ease-out),
+    transform 180ms var(--motion-ease-out),
+    visibility 0s linear 180ms;
 }
 
 .mobile-menu.is-open {
-  max-height: min(24rem, calc(100dvh - 5rem - env(safe-area-inset-top)));
   opacity: 1;
   visibility: visible;
+  clip-path: inset(0);
+  transform: translateY(0);
   transition:
-    max-height 450ms var(--motion-ease-out),
     opacity 250ms ease,
+    clip-path 250ms var(--motion-ease-out),
+    transform 250ms var(--motion-ease-out),
     visibility 0s linear 0s;
+}
+
+/* Non-modal promotion banner: slides up from the bottom edge on load. */
+.promotion-banner {
+  display: flex;
+  flex-direction: column;
+  max-height: 75dvh;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms var(--motion-ease-out);
+}
+
+.promotion-banner[hidden] {
+  display: none;
+}
+
+.promotion-banner.is-open {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 300ms ease,
+    transform 400ms var(--motion-ease-out);
+}
+
+/* Compact on small screens: lead and details open on demand. */
+@media (max-width: 63.999rem) {
+  .promotion-banner:not(.is-expanded) .promotion-banner-extra {
+    display: none;
+  }
+}
+
+.promotion-banner-chevron {
+  transition: rotate 200ms var(--motion-ease-out);
+}
+
+.promotion-banner.is-expanded .promotion-banner-chevron {
+  rotate: 180deg;
+}
+
+.promotion-banner-body {
+  min-height: 0;
+  scrollbar-color: #3f3f46 transparent;
 }
 
 @keyframes hero-arrival {
   from {
     opacity: 0;
-    filter: blur(8px);
-    clip-path: inset(0 0 18% 0);
-    transform: translateY(24px);
+    filter: blur(4px);
+    transform: translateY(16px);
   }
 
   to {
     opacity: 1;
     filter: blur(0);
-    clip-path: inset(0 0 -0.25em 0);
     transform: translateY(0);
   }
 }
 
 .motion-ready #home .hero-content > * {
-  animation: hero-arrival 800ms var(--motion-ease-out) both;
+  animation: hero-arrival 600ms var(--motion-ease-out) both;
 }
 
 .motion-ready #home .hero-content > :nth-child(2) {
-  animation-delay: 80ms;
+  animation-delay: 60ms;
 }
 
 .motion-ready #home .hero-content > :nth-child(3) {
-  animation-delay: 150ms;
+  animation-delay: 110ms;
 }
 
 .motion-ready #home .hero-content > :nth-child(4) {
-  animation-delay: 220ms;
+  animation-delay: 150ms;
 }
 
 .motion-ready #home .hero-content > :nth-child(5) {
-  animation-delay: 290ms;
+  animation-delay: 180ms;
 }
 
 #home h1 em {
@@ -162,7 +246,7 @@ section[id] {
 }
 
 .motion-ready #home h1 em::after {
-  animation: production-signal 650ms var(--motion-ease-out) 620ms forwards;
+  animation: production-signal 500ms var(--motion-ease-out) 400ms forwards;
 }
 
 @keyframes production-signal {
@@ -173,23 +257,15 @@ section[id] {
 
 .motion-ready .motion-reveal {
   opacity: 0;
-  filter: blur(6px);
-  clip-path: inset(0 0 12% 0);
-  transform: translateY(24px);
+  transform: translateY(12px);
   transition:
-    opacity 700ms var(--motion-ease-out) var(--motion-delay, 0ms),
-    filter 700ms var(--motion-ease-out) var(--motion-delay, 0ms),
-    clip-path 700ms var(--motion-ease-out) var(--motion-delay, 0ms),
-    transform 700ms var(--motion-ease-out) var(--motion-delay, 0ms);
-  will-change: opacity, filter, clip-path, transform;
+    opacity 450ms var(--motion-ease-out) var(--motion-delay, 0ms),
+    transform 450ms var(--motion-ease-out) var(--motion-delay, 0ms);
 }
 
 .motion-ready .motion-reveal.is-visible {
   opacity: 1;
-  filter: blur(0);
-  clip-path: inset(0);
   transform: translateY(0);
-  will-change: auto;
 }
 
 [data-service-step]::after {
@@ -282,9 +358,14 @@ section[id] {
     transform 300ms var(--motion-ease-out);
 }
 
-#partners a:hover [data-lucide="arrow-up-right"],
 #partners a:focus-visible [data-lucide="arrow-up-right"] {
   transform: translate(2px, -2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #partners a:hover [data-lucide="arrow-up-right"] {
+    transform: translate(2px, -2px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -294,14 +375,35 @@ section[id] {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 
+  /* Reduced motion keeps short fades and color changes, but drops movement. */
   .motion-reveal {
     opacity: 1 !important;
-    filter: none !important;
-    clip-path: none !important;
     transform: none !important;
+  }
+
+  .promotion-banner {
+    transform: none;
+  }
+
+  .mobile-menu {
+    clip-path: none;
+    transform: none;
+  }
+
+  .pressable:active {
+    scale: none;
+  }
+
+  #partners a [data-lucide="arrow-up-right"] {
+    transform: none !important;
+  }
+
+  .process-timeline-progress,
+  [data-service-step]::after,
+  [data-service-step] > span:first-child {
+    transition: none;
   }
 
   #home h1 em::after,

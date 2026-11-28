@@ -188,7 +188,7 @@ Contidos, técnicos e seguros: o botão destaca a ação por cor e densidade, n�
 
 ### Navigation
 
-O cabeçalho é fixo. No topo da página ele é transparente sobre o hero escuro; após 200px de rolagem ganha fundo sólido em tinta quase preta e uma regra inferior, com transição suave de cor. Com o menu mobile aberto ele também fica sólido. O logotipo ancora a esquerda, os links claros ocupam o centro e o seletor de tema fecha a composição. O cabeçalho não tem botão de contato: a ação principal vive no hero e nas seções. O estado ativo troca o texto para esmeralda. Em adaptações móveis, preserve logotipo e seletor de tema e recolha os links no menu, sem quebrar a primeira viewport.
+O cabeçalho é fixo. No topo da página ele é transparente sobre o hero escuro; após 200px de rolagem ganha fundo sólido em tinta quase preta e uma regra inferior, com transição suave de cor. Com o menu mobile aberto ele também fica sólido. O logotipo ancora a esquerda, os links claros ocupam o centro e o seletor de tema fecha a composição. O cabeçalho não tem botão de contato: a ação principal vive no hero e nas seções. O estado ativo troca o texto para esmeralda. Abaixo de 1280px, a barra mantém só o logotipo e o botão do menu; os links e o seletor de tema vão para dentro do menu, com o seletor numa linha "Tema" abaixo dos links.
 
 ### Theme Switch
 
